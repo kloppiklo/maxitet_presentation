@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расписание — презентация отдела</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f7;min-height:100vh;padding:24px}
+.cal-wrap{max-width:960px;margin:0 auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:0 4px}
+.cal-title{font-size:15px;font-weight:600;color:#1d1d1f}
+.view-btns{display:flex;gap:4px}
+.vbtn{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid #d1d1d6;color:#6e6e73;cursor:pointer;background:transparent}
+.vbtn.active{background:#F97316;color:#fff;border-color:#F97316}
+.filters-btn{font-size:12px;padding:5px 14px;border-radius:20px;border:1px solid #d1d1d6;color:#6e6e73;cursor:pointer;background:transparent}
+
+.grid{display:grid;grid-template-columns:52px repeat(7,1fr);border-left:1px solid #e5e5e7;border-top:1px solid #e5e5e7}
+.day-header{border-right:1px solid #e5e5e7;border-bottom:1px solid #e5e5e7;padding:8px 6px;text-align:center;background:#fafafa}
+.day-num{font-size:20px;font-weight:600;color:#1d1d1f}
+.day-name{font-size:11px;color:#6e6e73;margin-top:1px}
+.day-header.today .day-num{color:#F97316}
+.day-header.today .day-name{color:#F97316}
+.corner{border-right:1px solid #e5e5e7;border-bottom:1px solid #e5e5e7;background:#fafafa}
+
+.time-cell{border-right:1px solid #e5e5e7;border-bottom:1px solid #e5e5e7;height:88px;padding:6px 4px 0;font-size:11px;color:#8e8e93;text-align:right}
+.slot{border-right:1px solid #e5e5e7;border-bottom:1px solid #e5e5e7;height:88px;position:relative}
+
+.event{position:absolute;left:3px;right:3px;border-radius:7px;padding:5px 7px;cursor:pointer;transition:transform .12s,box-shadow .12s;z-index:2;overflow:hidden}
+.event:hover{transform:scale(1.02);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.event.blue{background:#e8f2ff;border:1.5px solid #378ADD;color:#0C447C}
+.event.teal{background:#e1f5ee;border:1.5px solid #1D9E75;color:#085041}
+.event.orange{background:#fff3e8;border:1.5px solid #F97316;color:#7a3000}
+.event.purple{background:#eeedfe;border:1.5px solid #7F77DD;color:#3C3489}
+.event.coral{background:#faece7;border:1.5px solid #D85A30;color:#4A1B0C}
+.event.red{background:#fcebeb;border:1.5px solid #E24B4A;color:#501313}
+.event.green{background:#eaf3de;border:1.5px solid #639922;color:#173404}
+.event.amber{background:#faeeda;border:1.5px solid #BA7517;color:#412402}
+
+.event-time{font-size:10px;font-weight:600;display:flex;align-items:center;gap:4px}
+.event-title{font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{display:inline-block;font-size:9px;padding:1px 4px;border-radius:3px;background:#378ADD;color:#fff}
+.badge.teal{background:#1D9E75}
+.badge.orange{background:#F97316}
+.badge.purple{background:#7F77DD}
+.badge.coral{background:#D85A30}
+.badge.red{background:#E24B4A}
+.badge.green{background:#639922}
+.badge.amber{background:#BA7517}
+
+/* OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.popup{background:#fff;border-radius:16px;border:1px solid #e5e5e7;max-width:540px;width:92%;max-height:82vh;overflow-y:auto;box-shadow:0 16px 48px rgba(0,0,0,.18)}
+.popup-head{padding:18px 20px 14px;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:#fff;z-index:1;border-radius:16px 16px 0 0}
+.popup-icon{font-size:22px;margin-right:10px;flex-shrink:0}
+.popup-head-text{flex:1}
+.popup-head h2{font-size:17px;font-weight:600;color:#1d1d1f;line-height:1.3}
+.popup-subtitle{font-size:12px;color:#8e8e93;margin-top:2px}
+.close-btn{width:28px;height:28px;border-radius:50%;border:none;background:#f2f2f7;cursor:pointer;font-size:18px;color:#6e6e73;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:12px}
+.close-btn:hover{background:#e5e5ea}
+.popup-body{padding:16px 20px 22px}
+.intro-box{font-size:13px;color:#3c3c43;line-height:1.65;margin-bottom:16px;padding:12px 14px;background:#f9f9fb;border-radius:10px;border-left:3px solid #F97316}
+.section{margin-bottom:18px}
+.section-title{font-size:12px;font-weight:600;color:#F97316;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+.section ul{list-style:none;padding:0}
+.section ul li{font-size:13.5px;color:#1d1d1f;line-height:1.6;margin-bottom:5px;padding-left:14px;position:relative}
+.section ul li::before{content:"—";position:absolute;left:0;color:#c7c7cc}
+.fire-list{display:flex;flex-direction:column;gap:7px}
+.fire-item{display:flex;gap:8px;font-size:13.5px;color:#1d1d1f;line-height:1.5;padding:8px 10px;background:#fff5f5;border-radius:8px;border:1px solid #fde8e8}
+.fire-icon{flex-shrink:0;font-size:15px}
+</style>
+</head>
+<body>
+
+<div class="cal-wrap">
+  <div class="cal-header">
+    <div class="view-btns">
+      <button class="vbtn">Месяц</button>
+      <button class="vbtn active">Неделя</button>
+      <button class="vbtn">День</button>
+    </div>
+    <div class="cal-title">Апреля 6 – 12, 2026</div>
+    <button class="filters-btn">⚙ Фильтры</button>
+  </div>
+
+  <div class="grid">
+    <div class="corner"></div>
+    <div class="day-header"><div class="day-num">6</div><div class="day-name">Пн</div></div>
+    <div class="day-header"><div class="day-num">7</div><div class="day-name">Вт</div></div>
+    <div class="day-header today"><div class="day-num">8</div><div class="day-name">Ср (сегодня)</div></div>
+    <div class="day-header"><div class="day-num">9</div><div class="day-name">Чт</div></div>
+    <div class="day-header"><div class="day-num">10</div><div class="day-name">Пт</div></div>
+    <div class="day-header"><div class="day-num">11</div><div class="day-name">Сб</div></div>
+    <div class="day-header"><div class="day-num">12</div><div class="day-name">Вс</div></div>
+
+    <!-- 9:00 -->
+    <div class="time-cell">9:00</div>
+    <div class="slot">
+      <div class="event teal" style="top:4px;height:78px" data-id="intro">
+        <div class="event-time">9:00 <span class="badge teal">ГР</span></div>
+        <div class="event-title">ДИЗ-1</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event purple" style="top:4px;height:78px" data-id="methodology">
+        <div class="event-time">9:00 <span class="badge purple">ГР</span></div>
+        <div class="event-title">РЕК-2</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 10:00 -->
+    <div class="time-cell">10:00</div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event blue" style="top:4px;height:78px" data-id="teachers">
+        <div class="event-time">10:00 <span class="badge">ГР</span></div>
+        <div class="event-title">ИСП-3</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event coral" style="top:4px;height:78px" data-id="quality">
+        <div class="event-time">10:00 <span class="badge coral">ГР</span></div>
+        <div class="event-title">ДИЗ-2</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 11:00 -->
+    <div class="time-cell">11:00</div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 12:00 -->
+    <div class="time-cell">12:00</div>
+    <div class="slot">
+      <div class="event green" style="top:4px;height:78px" data-id="product">
+        <div class="event-time">12:00 <span class="badge green">ГР</span></div>
+        <div class="event-title">РЕК-1</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event amber" style="top:4px;height:78px" data-id="students">
+        <div class="event-time">12:00 <span class="badge amber">ГР</span></div>
+        <div class="event-title">ИСП-1</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event blue" style="top:4px;height:78px" data-id="sync">
+        <div class="event-time">12:00 <span class="badge">ГР</span></div>
+        <div class="event-title">ДИЗ-3</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 13:00 -->
+    <div class="time-cell">13:00</div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 14:00 -->
+    <div class="time-cell">14:00</div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot">
+      <div class="event red" style="top:4px;height:78px" data-id="fires">
+        <div class="event-time">14:00 <span class="badge red">ГР</span></div>
+        <div class="event-title">РЕК-3</div>
+      </div>
+    </div>
+    <div class="slot">
+      <div class="event purple" style="top:4px;height:78px" data-id="noourdept">
+        <div class="event-time">14:00 <span class="badge purple">ГР</span></div>
+        <div class="event-title">ИСП-2</div>
+      </div>
+    </div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 15:00 -->
+    <div class="time-cell">15:00</div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+
+    <!-- 16:00 -->
+    <div class="time-cell">16:00</div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+    <div class="slot"></div>
+  </div>
+</div>
+
+<!-- POPUP OVERLAY -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closePopup()">
+  <div class="popup" id="popup">
+    <div class="popup-head">
+      <span class="popup-icon" id="popup-icon"></span>
+      <div class="popup-head-text">
+        <h2 id="popup-title"></h2>
+        <div class="popup-subtitle" id="popup-subtitle"></div>
+      </div>
+      <button class="close-btn" onclick="closePopup()">×</button>
+    </div>
+    <div class="popup-body" id="popup-body"></div>
+  </div>
+</div>
+
+<script>
+const slides = {
+  intro: {
+    icon: "📋",
+    title: "День без нашего отдела",
+    subtitle: "Что происходит, если нас нет",
+    body: `<div class="intro-box">10:00 — звенит звонок. Студенты приходят в пустую аудиторию. Нет преподавателя: его никто не нашёл и не адаптировал. Нет дисциплины: её никто не разработал. Нет расписания: никто не согласовал.<br><br>А теперь представьте всю сетку недели — без профильных дисциплин.</div>
+<div class="section"><div class="section-title">Наша работа невидима, пока она делается</div><ul>
+<li>Каждая пара в этом расписании прошла через наш отдел</li>
+<li>Каждый преподаватель был найден, обучен и поддержан</li>
+<li>Каждый сбой был потушен до того, как студенты его заметили</li>
+</ul></div>`
+  },
+  teachers: {
+    icon: "👩‍🏫",
+    title: "Работа с преподавателями",
+    subtitle: "Найм → адаптация → развитие",
+    body: `<div class="section"><ul>
+<li>Участие в найме и адаптации</li>
+<li>Методическое сопровождение по ходу работы</li>
+<li>Разбор открытых уроков</li>
+<li>Обратная связь</li>
+<li>Развитие: тренинги, гайды, методика</li>
+</ul></div>`
+  },
+  methodology: {
+    icon: "📐",
+    title: "Методология",
+    subtitle: "Стандарты и инструменты преподавания",
+    body: `<div class="section"><ul>
+<li>Контроль стандартов преподавания</li>
+<li>Структура урока</li>
+<li>Вовлечение студентов</li>
+<li>Контроль качества объяснения</li>
+<li>Внедрение инструментов: опросы, платформы и т.д.</li>
+</ul></div>`
+  },
+  quality: {
+    icon: "🔍",
+    title: "Контроль качества обучения",
+    subtitle: "Обратная связь и слабые места",
+    body: `<div class="section"><ul>
+<li>Работа с обратной связью студентов и преподавателей</li>
+<li>Выявление слабых мест</li>
+</ul></div>`
+  },
+  product: {
+    icon: "🚀",
+    title: "Работа с продуктом",
+    subtitle: "Запуск направлений и маркетинговые смыслы",
+    body: `<div class="section"><ul>
+<li>Участие в запуске новых направлений</li>
+<li>Подготовка вступительных испытаний</li>
+<li>Формирование УТП программ</li>
+<li>Участие в маркетинговых смыслах: что продаём</li>
+</ul></div>`
+  },
+  students: {
+    icon: "🎓",
+    title: "Развитие студентов",
+    subtitle: "Проекты, питчи, реальные задачи",
+    body: `<div class="section"><ul>
+<li>Проекты студентов</li>
+<li>Питч-сессии</li>
+<li>Акселераторы</li>
+<li>Подготовка к реальным задачам</li>
+</ul></div>`
+  },
+  sync: {
+    icon: "🔗",
+    title: "Синхронизация с другими отделами",
+    subtitle: "Приёмка, маркетинг, кураторы, учебная часть",
+    body: `<div class="section"><ul>
+<li>Приёмка: что обещаем абитуриентам, проводим вступительные</li>
+<li>Маркетинг: что показываем, кто наши преподаватели</li>
+<li>Кураторы: постоянный синхрон по всем процессам</li>
+<li>Учебная часть: расписание сессии, пересдачи</li>
+</ul></div>`
+  },
+  fires: {
+    icon: "🔥",
+    title: "Постоянное тушение пожаров",
+    subtitle: "Наши стрессовые кейсы — в реальном времени",
+    body: `<div class="fire-list">
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Этот преподаватель не тянет»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Преподаватель просит замену за сутки / 15 мин до пары»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Отключили свет, застрял в лифте, захлопнулась дверь и т.д.»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Этот преподаватель ушёл в середине сезона»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Эта дисциплина не работает»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Студенты недовольны»</span></div>
+<div class="fire-item"><span class="fire-icon">🔥</span><span>«Срочно нужен новый курс»</span></div>
+</div>`
+  },
+  noourdept: {
+    icon: "👁",
+    title: "А что если нас не было бы?",
+    subtitle: "Сетка без нашего отдела",
+    body: `<div class="intro-box">Уберите из расписания всё, что прошло через наш отдел — и большинство ячеек окажутся пустыми.</div>
+<div class="section"><div class="section-title">Что исчезает</div><ul>
+<li>Профильные дисциплины — не разработаны</li>
+<li>Преподаватели — не найдены или не подготовлены</li>
+<li>Качество — не контролируется</li>
+<li>Кризисы — не тушатся, а разгораются</li>
+</ul></div>
+<div class="section"><div class="section-title">Что остаётся</div><ul>
+<li>Студенты приходят на пары</li>
+<li>Больше ничего гарантировать нельзя</li>
+</ul></div>`
+  }
+};
+
+document.querySelectorAll('.event').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = el.dataset.id;
+    const d = slides[id];
+    if (!d) return;
+    document.getElementById('popup-icon').textContent = d.icon;
+    document.getElementById('popup-title').textContent = d.title;
+    document.getElementById('popup-subtitle').textContent = d.subtitle;
+    document.getElementById('popup-body').innerHTML = d.body;
+    document.getElementById('overlay').classList.add('open');
+  });
+});
+
+function closePopup() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closePopup();
+});
+</script>
+</body>
+</html>
